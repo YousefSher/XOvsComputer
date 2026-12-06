@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XO</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #d8d2c8;
+            --panel: #eaebde;
+            --cell: #eceff1;
+            --cell-hover: #b7bbbc;
+            --border: #353535d8;
+            --muted: #9aa4ba;
+            --x: #e63946;
+            --o: #457b9d;
+            --success: #55d6a4;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+            display: grid;
+            place-items: center;
+            background: radial-gradient(ellipse at top, #ffffea 0%, var(--bg) 65%);
+            color: #4f5759;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        .game {
+            width: min(100%, 410px);
+            padding: 30px;
+            border: 3px solid var(--border);
+            border-radius: 20px;
+            background: var(--panel);
+            box-shadow: 0 24px 70px #0007;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 38px;
+            letter-spacing: 8px;
+        }
+
+        .subtitle {
+            margin: 7px 0 28px;
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 3px;
+        }
+
+        .section-label {
+            margin: 0 0 13px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .side-options {
+            display: flex;
+            gap: 12px;
+        }
+
+        .side-button {
+            flex: 1;
+            min-height: 58px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--cell);
+            color: #fff;
+            font-size: 25px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+
+        .side-button:hover {
+            border-color: var(--border);
+            background: var(--cell-hover);
+            transform: translateY(-2px);
+        }
+
+        .side-button:first-child { color: var(--x); }
+        .side-button:last-child { color: var(--o); }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 22px 0;
+        }
+
+        .cell {
+            display: grid;
+            place-items: center;
+            aspect-ratio: 1;
+            min-width: 0;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: var(--cell);
+            color: #fff;
+            font-size: clamp(42px, 13vw, 58px);
+            font-weight: bolder;
+            cursor: pointer;
+            transition: background .15s, border-color .15s;
+            font-family: sans-serif;
+        }
+
+        .cell:enabled:hover {
+            background: var(--cell-hover);
+            border-color: #66728f;
+        }
+
+        .cell:disabled { cursor: default; }
+        .cell.x { 
+            color: var(--x);
+            -webkit-text-stroke: 3px #9d0208;
+            text-shadow:
+                1px 1px 0 #ffba08,
+                2px 2px 0 #ffba08,
+                3px 3px 5px rgba(0,0,0,0.4);
+         }
+        .cell.o { 
+            color: var(--o); 
+            -webkit-text-stroke: 3px #1d3557;
+            text-shadow:
+                1px 1px 0 #a8dadc,
+                2px 2px 0 #a8dadc,
+                3px 3px 5px rgba(0,0,0,0.4);
+        }
+
+        .cell.winner {
+            background: #cdebd4;
+            border-color: var(--success);
+        }
+
+        .status {
+            min-height: 24px;
+            margin: 0 0 8px;
+            color: #dce2ef;
+            font-size: 15px;
+        }
+
+        .status.finished {
+            color: var(--success);
+            font-weight: 700;
+        }
+
+        .error {
+            min-height: 18px;
+            margin: 8px 0 0;
+            color: #ff8585;
+            font-size: 13px;
+        }
+
+        .hidden { display: none; }
+
+        @media (max-width: 420px) {
+            .game { padding: 23px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="game">
+        <h1>XO</h1>
+        <p class="subtitle">HUMAN VS COMPUTER</p>
+
+        <section id="sideSelection">
+            <p class="section-label">Choose your side</p>
+            <div class="side-options">
+                <button class="side-button" type="button" data-side="X">Play as X</button>
+                <button class="side-button" type="button" data-side="O">Play as O</button>
+            </div>
+        </section>
+
+        <section id="gameArea" class="hidden">
+            <p class="section-label" id="players"></p>
+            <div class="board" id="board" aria-label="Tic-tac-toe board">
+                <button class="cell" type="button" data-index="0" aria-label="Cell 1"></button>
+                <button class="cell" type="button" data-index="1" aria-label="Cell 2"></button>
+                <button class="cell" type="button" data-index="2" aria-label="Cell 3"></button>
+                <button class="cell" type="button" data-index="3" aria-label="Cell 4"></button>
+                <button class="cell" type="button" data-index="4" aria-label="Cell 5"></button>
+                <button class="cell" type="button" data-index="5" aria-label="Cell 6"></button>
+                <button class="cell" type="button" data-index="6" aria-label="Cell 7"></button>
+                <button class="cell" type="button" data-index="7" aria-label="Cell 8"></button>
+                <button class="cell" type="button" data-index="8" aria-label="Cell 9"></button>
+            </div>
+            <p class="status" id="status" aria-live="polite">Waiting for game state…</p>
+        </section>
+
+        <p class="error" id="error" aria-live="polite"></p>
+    </main>
+    <script>
+        const sideSelection = document.getElementById("sideSelection");
+        const gameArea = document.getElementById("gameArea");
+        const playersLabel = document.getElementById("players");
+        const statusLabel = document.getElementById("status");
+        const errorLabel = document.getElementById("error");
+        const cells = [...document.querySelectorAll(".cell")];
+
+        let humanSide = null;
+        let gameFinished = false;
+        let waitingForResponse = false;
+
+        // Communicate with ASP.NET Core API
+        async function sendRequest(endpoint, method, data = null) {
+            try {
+                const response = await fetch(`/api/${endpoint}`, {
+                    method,
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: data ? JSON.stringify(data) : null
+                });
+                if (!response.ok) {
+                    const error = await response.text();
+                    throw new Error(error);
+                }
+                return await response.json();
+            }
+            catch (error) {
+                showError(error.message);
+                waitingForResponse = false;
+                renderWaitingState();
+                return null;
+            }
+        }
+        function showError(message) {
+            errorLabel.textContent = message;
+        }
+        document.querySelectorAll(".side-button").forEach(button => {
+            button.addEventListener("click", async () => {
+                const side = button.dataset.side;
+                errorLabel.textContent = "";
+                waitingForResponse = true;
+                renderWaitingState();
+                const state = await sendRequest("start", "POST", {
+                    humanSide: side
+                });
+                if (!state) return;
+                humanSide = side;
+                gameFinished = false;
+                sideSelection.classList.add("hidden");
+                gameArea.classList.remove("hidden");
+                playersLabel.textContent =
+                    `YOU: ${side}   ·   COMPUTER: ${side === "X" ? "O" : "X"}`;
+                updateBoard(state);
+            });
+        });
+        cells.forEach(cell => {
+            cell.addEventListener("click", async () => {
+                console.log("CELL CLICKED:", cell.dataset.index);
+                const index = Number(cell.dataset.index);
+                const occupied = cell.textContent === "X" || cell.textContent === "O";
+                if (gameFinished || waitingForResponse || occupied) return;
+
+                errorLabel.textContent = "";
+                waitingForResponse = true;
+                renderWaitingState();
+                const state = await sendRequest("move", "POST", {
+                    index
+                });
+                if (state) updateBoard(state);
+            });
+        });
+        function renderWaitingState() {
+            cells.forEach(cell => {
+                cell.disabled = true;
+            });
+        }
+        function updateBoard(state) {
+            if (!state || !Array.isArray(state.board) || state.board.length !== 9) {
+                showError("Invalid game state received.");
+                return;
+            }
+            waitingForResponse = false;
+            const status = state.status;
+            gameFinished = status !== "Playing";
+            const winningCells = state.winningCells ?? [];
+            cells.forEach((cell, index) => {
+                const raw = state.board[index];
+                const value = raw === "X" || raw === "O" ? raw : "";
+
+                cell.textContent = value;
+                cell.className = "cell";
+                if (value === "X") cell.classList.add("x");
+                if (value === "O") cell.classList.add("o");
+                if (winningCells.includes(index))
+                    cell.classList.add("winner");
+                const isEmpty = value === "";
+                const isHumanTurn = state.currentTurn === humanSide;
+                cell.disabled = gameFinished || !isEmpty || !isHumanTurn;
+            });
+            statusLabel.classList.toggle("finished", gameFinished);
+            if (status === "Winner is X") {
+                statusLabel.textContent =
+                    humanSide === "X" ? "You won!" : "COMPUTER wins!";
+            }
+            else if (status === "Winner is O") {
+                statusLabel.textContent =
+                    humanSide === "O" ? "You won!" : "COMPUTER wins!";
+            }
+            else if (status === "Draw.") {
+                statusLabel.textContent = "It's a draw!";
+            }
+            else {
+                statusLabel.textContent =
+                    state.currentTurn === humanSide
+                        ? "Your turn"
+                        : "COMPUTER is thinking…";
+            }
+        }
+    </script>
+</body>
+</html>
